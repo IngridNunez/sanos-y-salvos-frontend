@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { MapContainer, TileLayer, Marker, Popup, Circle } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Circle, CircleMarker, Tooltip } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "@/lib/leafletSetup";
 import { createPetIcon, createUserLocationIcon, STATUS_COLORS } from "./petIcon";
+import { useZonasCalientes } from "@/hooks/useZonasCalientes";
+import { decodificarGeohash } from "@/lib/geohash";
 
 // Centro por defecto: región de Valparaíso, donde vive todo el dataset de
 // ejemplo. Cuando haya reportes reales, conviene centrar según la comuna
@@ -19,6 +21,8 @@ const RADIO_ALERTA_METROS = 1500;
 export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
   const navigate = useNavigate();
   const [showAlertRadius, setShowAlertRadius] = useState(true);
+  const [showZonasCalientes, setShowZonasCalientes] = useState(true);
+  const { zonas } = useZonasCalientes(null, 1);
 
   const center = useMemo(() => {
     if (userLocation) return [userLocation.lat, userLocation.lng];
@@ -28,16 +32,43 @@ export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
     return [lat, lng];
   }, [pets, userLocation]);
 
+  const getColorIntensidad = (tipoReporte, conteo) => {
+    const maxConteo = 50;
+    const normalizado = Math.min(conteo / maxConteo, 1);
+
+    if (tipoReporte === "EXTRAVIADO") {
+      const r = 255;
+      const g = Math.round(255 * (1 - normalizado));
+      const b = 0;
+      return `rgb(${r}, ${g}, ${b})`;
+    } else {
+      const r = 0;
+      const g = Math.round(100 + 155 * normalizado);
+      const b = 255;
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+  };
+
   return (
     <div className="rounded-3xl overflow-hidden shadow-sm relative isolate" style={{ height: 480 }}>
-      <label className="absolute z-[1000] top-3 right-3 bg-white/95 backdrop-blur rounded-2xl px-3 py-2 text-xs font-semibold text-[var(--color-text)] shadow-md flex items-center gap-2 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={showAlertRadius}
-          onChange={(e) => setShowAlertRadius(e.target.checked)}
-        />
-        Zona de alerta (3 km)
-      </label>
+      <div className="absolute z-[1000] top-3 right-3 bg-white/95 backdrop-blur rounded-2xl shadow-md flex flex-col gap-2 p-3">
+        <label className="text-xs font-semibold text-[var(--color-text)] flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={showAlertRadius}
+            onChange={(e) => setShowAlertRadius(e.target.checked)}
+          />
+          Zona de alerta (3 km)
+        </label>
+        <label className="text-xs font-semibold text-[var(--color-text)] flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={showZonasCalientes}
+            onChange={(e) => setShowZonasCalientes(e.target.checked)}
+          />
+          Zonas calientes
+        </label>
+      </div>
 
       <MapContainer
         center={center}
@@ -64,6 +95,34 @@ export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
             )}
           </>
         )}
+
+        {showZonasCalientes && zonas.map((zona, idx) => {
+          const { lat, lng } = decodificarGeohash(zona.geohash);
+          const color = getColorIntensidad(zona.tipoReporte, zona.conteo);
+          const radius = Math.sqrt(zona.conteo) * 300;
+
+          return (
+            <CircleMarker
+              key={`zona-${idx}`}
+              center={[lat, lng]}
+              radius={Math.min(radius, 50)}
+              pathOptions={{
+                color: color,
+                fillColor: color,
+                fillOpacity: 0.5,
+                weight: 1,
+              }}
+            >
+              <Tooltip>
+                <div className="text-xs font-semibold">
+                  {zona.tipoReporte === "EXTRAVIADO" ? "🔴 Extraviados" : "🟦 Encontrados"}
+                  <br />
+                  {zona.conteo} reportes activos
+                </div>
+              </Tooltip>
+            </CircleMarker>
+          );
+        })}
 
         {pets.map((pet) => (
           <div key={pet.id}>
