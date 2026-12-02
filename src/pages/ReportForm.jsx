@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { COMUNAS } from "@/data/pets";
-import { crearMascota, subirFoto } from "@/api/mascotas";
+import { analizarFotoMascota, crearMascota, subirFoto } from "@/api/mascotas";
 import LocationPicker from "@/components/map/LocationPicker";
 import { useAuth } from "@/context/AuthContext";
 
@@ -16,6 +16,9 @@ export default function ReportForm() {
 
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState(null);
+  const [analizando, setAnalizando] = useState(false);
+  const [errorAnalisis, setErrorAnalisis] = useState(null);
+  const [resultadoAnalisis, setResultadoAnalisis] = useState(null);
 
   useEffect(() => {
     /* espera a que termine de preguntarle al bff si hay sesion activa antes
@@ -43,6 +46,31 @@ export default function ReportForm() {
     const url = URL.createObjectURL(file);
     setPhotoPreview(url);
     setPhotoFile(file);
+    setResultadoAnalisis(null);
+    setErrorAnalisis(null);
+  };
+
+  const handleAnalyzePhoto = async () => {
+    if (!photoFile) return;
+    setAnalizando(true);
+    setErrorAnalisis(null);
+    setResultadoAnalisis(null);
+    try {
+      setResultadoAnalisis(await analizarFotoMascota(photoFile));
+    } catch (err) {
+      setErrorAnalisis(err.message);
+    } finally {
+      setAnalizando(false);
+    }
+  };
+
+  const applySuggestion = (pet) => {
+    const color = pet.color?.colores?.[0]?.color;
+    setForm((current) => ({
+      ...current,
+      species: pet.especie,
+      color: color || current.color,
+    }));
   };
 
   const handleDrop = (e) => {
@@ -156,7 +184,13 @@ export default function ReportForm() {
                   />
                   <button
                     type="button"
-                    onClick={(e) => { e.stopPropagation(); setPhotoPreview(null); setPhotoFile(null); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPhotoPreview(null);
+                      setPhotoFile(null);
+                      setResultadoAnalisis(null);
+                      setErrorAnalisis(null);
+                    }}
                     className="absolute -top-2 -right-2 w-7 h-7 bg-[var(--color-primary)] text-white rounded-full text-xs font-bold flex items-center justify-center mx-auto"
                     style={{ left: "calc(50% + 52px)" }}
                   >
@@ -168,10 +202,65 @@ export default function ReportForm() {
                 <>
                   <div className="text-4xl mb-3">📸</div>
                   <p className="font-semibold text-[var(--color-text)] text-sm">Arrastra una foto o haz clic para subir</p>
-                  <p className="text-xs text-[var(--color-muted)] mt-1">JPG, PNG o WEBP hasta 10 MB</p>
+                  <p className="text-xs text-[var(--color-muted)] mt-1">JPG, PNG o WEBP hasta 5 MB</p>
                 </>
               )}
             </div>
+            <p className="text-xs text-[var(--color-muted)] mt-3">
+              Para ayudar al análisis, toma la foto con el teléfono aproximadamente a la altura de tu cuello,
+              con buena luz y procurando que la mascota salga completa.
+            </p>
+            {photoFile && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handleAnalyzePhoto();
+                }}
+                disabled={analizando}
+                className="mt-4 w-full py-3 rounded-2xl border-2 border-[var(--color-primary)] text-[var(--color-primary)] font-bold text-sm hover:bg-[var(--color-bg)] disabled:opacity-50"
+              >
+                {analizando ? "Analizando foto..." : "Analizar foto"}
+              </button>
+            )}
+            {errorAnalisis && (
+              <p role="alert" className="text-sm text-[var(--color-primary)] font-semibold mt-3">
+                {errorAnalisis}
+              </p>
+            )}
+            {resultadoAnalisis && (
+              <div className="mt-4 rounded-2xl bg-[var(--color-bg)] p-4">
+                <p className="text-sm font-bold text-[var(--color-text)]">
+                  {resultadoAnalisis.mascotas?.length
+                    ? "La IA encontró estas sugerencias:"
+                    : "No se detectó una mascota con suficiente confianza. Puedes completar el formulario manualmente."}
+                </p>
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  Son sugerencias: revisa los datos. La IA no identifica raza ni tamaño físico.
+                </p>
+                {resultadoAnalisis.mascotas?.map((pet) => (
+                  <div key={pet.id} className="flex items-center justify-between gap-3 mt-3">
+                    <p className="text-sm text-[var(--color-text)]">
+                      {pet.especie === "perro" ? "Perro" : "Gato"}
+                      {pet.color?.colores?.[0]?.color
+                        ? ` · color estimado: ${pet.color.colores[0].color}`
+                        : ""}
+                      {` · ${Math.round(pet.score_deteccion * 100)}%`}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        applySuggestion(pet);
+                      }}
+                      className="shrink-0 rounded-xl bg-white px-3 py-2 text-xs font-bold text-[var(--color-primary)]"
+                    >
+                      Usar sugerencia
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Basic info */}

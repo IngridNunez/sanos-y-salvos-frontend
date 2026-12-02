@@ -88,6 +88,7 @@ const FOTO_PLACEHOLDER = {
 /* mismos limites que valida ms-mascotas al firmar la URL (S3Service) */
 const EXTENSION_POR_TIPO = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const MAX_FOTO_BYTES = 5 * 1024 * 1024;
+const MAX_ANALYSIS_BYTES = 750 * 1024;
 
 /* sube la foto directo a S3 con una URL firmada que entrega ms-mascotas; devuelve la URL publica del objeto */
 export async function subirFoto(file) {
@@ -109,6 +110,59 @@ export async function subirFoto(file) {
   if (!subida.ok) throw new Error(`No se pudo subir la foto (${subida.status}).`);
 
   return url.split("?")[0];
+}
+
+async function prepararFotoParaAnalisis(file) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("No se pudo preparar la foto para analizarla.");
+  }
+
+  try {
+    let scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+
+    for (let intento = 0; intento < 8; intento += 1) {
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("El navegador no pudo procesar la foto.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+      for (const quality of [0.82, 0.68, 0.54]) {
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+        if (!blob) throw new Error("El navegador no pudo comprimir la foto.");
+        if (blob.size <= MAX_ANALYSIS_BYTES) return blob;
+      }
+
+      scale *= 0.8;
+    }
+  } finally {
+    bitmap.close();
+  }
+
+  throw new Error("No se pudo reducir la foto a un tamaño compatible para el análisis.");
+}
+
+export async function analizarFotoMascota(file) {
+  const foto = await prepararFotoParaAnalisis(file);
+  const body = new FormData();
+  body.append("file", foto, "mascota.jpg");
+
+  const response = await fetch(`${API_URL}/api/v1/ia/analizar`, {
+    method: "POST",
+    credentials: "include",
+    body,
+  });
+
+  if (!response.ok) {
+    const detalle = await response.json().catch(() => ({}));
+    throw new Error(detalle.detail || `No se pudo analizar la foto (${response.status}).`);
+  }
+
+  return response.json();
 }
 
 /* form: lo que junta ReportForm.jsx | tab: "extraviada" | "encontrada" | fotografiaUrl: resultado de subirFoto (opcional) */
