@@ -10,6 +10,7 @@ import {
 } from "@/api/mascotas";
 import { StatsBlock } from "@/pages/Home";
 import PetsMap from "@/components/map/PetsMap";
+import ConcentracionZonas from "@/components/admin/ConcentracionZonas";
 import PetLocationMap from "@/components/map/PetLocationMap";
 
 const SECCIONES = [
@@ -37,6 +38,7 @@ function fechaVisible(fecha) {
 export default function AdminDashboard() {
   const { user, cargandoSesion, version } = useAuth();
   const [seccion, setSeccion] = useState("reportes");
+  const verZonasCalientes = Boolean(user?.esAdministrador) && version >= 3;
 
   // Datos generales (Resumen y Mapa) — mismo origen público que usa Inicio,
   // no la lista de moderación (esa es solo para la sección Reportes).
@@ -192,7 +194,8 @@ export default function AdminDashboard() {
             ) : (
               <>
                 <h2 className="font-black text-xl text-[var(--color-text)] mb-4">Mapa de reportes</h2>
-                <PetsMap pets={mascotasConMapa} mostrarZonasCalientes={user.esAdministrador && version >= 3} />
+                <PetsMap pets={mascotasConMapa} mostrarZonasCalientes={verZonasCalientes} />
+                {verZonasCalientes && <ConcentracionZonas pets={mascotasConMapa} />}
               </>
             )
           )}
