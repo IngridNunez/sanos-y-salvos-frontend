@@ -3,6 +3,9 @@ import { limitesGeohash } from "@/lib/geohash";
 import { useZonasCalientes, INTERVALO_ZONAS_MS } from "@/hooks/useZonasCalientes";
 
 const MAX_ZONAS_VISIBLES = 8;
+// ms-mascotas entrega la ubicación redondeada a 2 decimales (~1 km) por privacidad: un reporte puede
+// quedar apenas fuera de su celda, así que al buscarlo se amplían los bordes por ese error de redondeo
+const MARGEN_REDONDEO_GRADOS = 0.006;
 
 // nombre legible de la zona: la comuna más frecuente entre los reportes que caen dentro de la celda
 function nombreZona(geohash, pets) {
@@ -16,7 +19,8 @@ function nombreZona(geohash, pets) {
   const comunas = new Map();
   pets.forEach((p) => {
     if (p.lat == null || p.lng == null || !p.comuna) return;
-    if (p.lat < sur || p.lat > norte || p.lng < oeste || p.lng > este) return;
+    if (p.lat < sur - MARGEN_REDONDEO_GRADOS || p.lat > norte + MARGEN_REDONDEO_GRADOS) return;
+    if (p.lng < oeste - MARGEN_REDONDEO_GRADOS || p.lng > este + MARGEN_REDONDEO_GRADOS) return;
     comunas.set(p.comuna, (comunas.get(p.comuna) ?? 0) + 1);
   });
   const [mejor] = [...comunas.entries()].sort((a, b) => b[1] - a[1])[0] ?? [];
@@ -46,6 +50,18 @@ export default function ConcentracionZonas({ pets }) {
     const lista = [...porCelda.values()]
       .map((f) => ({ ...f, total: f.extraviadas + f.encontradas, nombre: nombreZona(f.geohash, pets) }))
       .sort((a, b) => b.total - a.total);
+
+    // varias celdas pueden quedar en la misma comuna: se numeran para distinguirlas
+    const repeticiones = new Map();
+    lista.forEach((f) => repeticiones.set(f.nombre, (repeticiones.get(f.nombre) ?? 0) + 1));
+    const usados = new Map();
+    lista.forEach((f) => {
+      if (repeticiones.get(f.nombre) < 2) return;
+      const numero = (usados.get(f.nombre) ?? 0) + 1;
+      usados.set(f.nombre, numero);
+      f.nombre = `${f.nombre} (${numero})`;
+    });
+
     return {
       filas: lista,
       totalExtraviadas: lista.reduce((suma, f) => suma + f.extraviadas, 0),
