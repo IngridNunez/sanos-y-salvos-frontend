@@ -18,6 +18,7 @@ import Contacto from "@/pages/Contacto";
 import Terminos from "@/pages/Terminos";
 import ConfirmarReunificacion from "@/pages/ConfirmarReunificacion";
 import AdminDashboard from "@/pages/AdminDashboard";
+import RequiereVersion from "@/components/RequiereVersion";
 import Chat from "@/pages/Chat";
 import ErrorPage from "@/pages/ErrorPage";
 
@@ -60,14 +61,14 @@ export const router = createBrowserRouter([
       { path: "reportar", Component: ReportForm },
       { path: "editar/:id", Component: EditForm },
       { path: "perfil", Component: Profile },
-      { path: "chat", Component: Chat },
+      { path: "chat", element: <RequiereVersion minima={3}><Chat /></RequiereVersion> },
       { path: "privacidad", Component: Privacidad },
       { path: "terminos", Component: Terminos },
       { path: "conocenos", Component: Conocenos },
       { path: "alianzas", Component: Alianzas },
       { path: "contacto", Component: Contacto },
       { path: "confirmar-reunificacion/:id", Component: ConfirmarReunificacion },
-      { path: "admin", Component: AdminDashboard },
+      { path: "admin", element: <RequiereVersion minima={2}><AdminDashboard /></RequiereVersion> },
     ],
   },
   {

@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import "@/lib/leafletSetup";
 import { createPetIcon, createUserLocationIcon, STATUS_COLORS } from "./petIcon";
 import { useZonasCalientes } from "@/hooks/useZonasCalientes";
+import { useAuth } from "@/context/AuthContext";
 import { limitesGeohash } from "@/lib/geohash";
 
 // Centro por defecto: región de Valparaíso, donde vive todo el dataset de
@@ -20,9 +21,10 @@ const RADIO_ALERTA_METROS = 1500;
 
 export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
   const navigate = useNavigate();
+  const { version } = useAuth();
   const [showAlertRadius, setShowAlertRadius] = useState(true);
   const [showZonasCalientes, setShowZonasCalientes] = useState(true);
-  const { zonas } = useZonasCalientes(null, 1);
+  const { zonas } = useZonasCalientes(null, 1, version >= 3);
 
   const center = useMemo(() => {
     if (userLocation) return [userLocation.lat, userLocation.lng];
@@ -59,7 +61,7 @@ export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
 
   return (
     <div className="rounded-3xl overflow-hidden shadow-sm relative isolate" style={{ height: 480 }}>
-      <div className="absolute z-[1000] top-3 right-3 bg-white/95 backdrop-blur rounded-2xl shadow-md flex flex-col gap-2 p-3">
+      {version >= 2 && (<div className="absolute z-[1000] top-3 right-3 bg-white/95 backdrop-blur rounded-2xl shadow-md flex flex-col gap-2 p-3">
         <label className="text-xs font-semibold text-[var(--color-text)] flex items-center gap-2 cursor-pointer">
           <input
             type="checkbox"
@@ -68,15 +70,15 @@ export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
           />
           Zona de alerta (3 km)
         </label>
-        <label className="text-xs font-semibold text-[var(--color-text)] flex items-center gap-2 cursor-pointer">
+        {version >= 3 && (<label className="text-xs font-semibold text-[var(--color-text)] flex items-center gap-2 cursor-pointer">
           <input
             type="checkbox"
             checked={showZonasCalientes}
             onChange={(e) => setShowZonasCalientes(e.target.checked)}
           />
           Zonas calientes
-        </label>
-      </div>
+        </label>)}
+      </div>)}
 
       <MapContainer
         center={center}
@@ -104,7 +106,7 @@ export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
           </>
         )}
 
-        {showZonasCalientes && celdas.map((celda) => (
+        {version >= 3 && showZonasCalientes && celdas.map((celda) => (
           <Rectangle
             key={celda.clave}
             bounds={celda.bounds}
@@ -120,7 +122,7 @@ export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
 
         {pets.map((pet) => (
           <div key={pet.id}>
-            {showAlertRadius && pet.status !== "reunificada" && (
+            {version >= 2 && showAlertRadius && pet.status !== "reunificada" && (
               <Circle
                 center={[pet.lat, pet.lng]}
                 radius={RADIO_ALERTA_METROS}

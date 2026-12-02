@@ -11,7 +11,7 @@ export default function PetDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [showContact, setShowContact] = useState(false);
-  const { user } = useAuth();
+  const { user, version } = useAuth();
   const [esDueno, setEsDueno] = useState(false);
   const [actualizando, setActualizando] = useState(false);
   const [errorEstado, setErrorEstado] = useState(null);
@@ -249,26 +249,26 @@ export default function PetDetail() {
 
               {!esDueno && (
                 <>
-                  <button
+                  {version >= 2 && (<button
                     onClick={() => setShowContact(true)}
                     className="w-full py-4 bg-[var(--color-primary)] text-white font-bold rounded-2xl hover:bg-[var(--color-primary-dark)] transition-all shadow-md shadow-[var(--color-primary)]/20 text-sm"
                   >
                     💬 Contactar
-                  </button>
+                  </button>)}
 
-                  <button
+                  {version >= 3 && (<><button
                     onClick={chatear}
                     disabled={abriendoChat}
                     className="w-full py-3.5 border-2 border-[var(--color-primary)] text-[var(--color-primary)] font-bold rounded-2xl hover:bg-[var(--color-bg)] transition-colors text-sm disabled:opacity-60"
                   >
                     {abriendoChat ? "Abriendo chat..." : "⚡ Chatear ahora"}
                   </button>
-                  {errorChat && <p className="text-xs text-[var(--color-primary)]">{errorChat}</p>}
+                  {errorChat && <p className="text-xs text-[var(--color-primary)]">{errorChat}</p>}</>)}
 
                   {/* sin sentido en un reporte ya reunificado: no hay nada que "contar" ni
                       nadie que reclamar — Contactar sigue arriba por si alguien igual
                       quiere escribir */}
-                  {pet.status === "reunificada" ? null : pet.status === "extraviada" ? (
+                  {!(version >= 2) || pet.status === "reunificada" ? null : pet.status === "extraviada" ? (
                     <button
                       onClick={() => setShowContact(true)}
                       className="w-full py-3.5 border-2 border-[var(--color-secondary)] text-[var(--color-secondary)] font-bold rounded-2xl hover:bg-[var(--color-secondary)]/10 transition-colors text-sm"
