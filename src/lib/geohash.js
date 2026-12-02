@@ -1,30 +1,23 @@
 const BASE32 = "0123456789bcdefghjkmnpqrstuvwxyz";
 
-export function decodificarGeohash(geohash) {
-  let isLon = true;
-  let lat = [-90, 90];
-  let lon = [-180, 180];
+// Bordes de la celda: [[sur, oeste], [norte, este]]
+export function limitesGeohash(geohash) {
+  let esLongitud = true;
+  const lat = [-90, 90];
+  const lon = [-180, 180];
 
-  for (let i = 0; i < geohash.length; i++) {
-    const idx = BASE32.indexOf(geohash[i]);
+  for (const letra of geohash) {
+    const idx = BASE32.indexOf(letra);
     if (idx === -1) throw new Error(`Geohash inválido: ${geohash}`);
 
     for (let mask = 16; mask > 0; mask >>= 1) {
-      if (isLon) {
-        const mid = (lon[0] + lon[1]) / 2;
-        if (idx & mask) lon[0] = mid;
-        else lon[1] = mid;
-      } else {
-        const mid = (lat[0] + lat[1]) / 2;
-        if (idx & mask) lat[0] = mid;
-        else lat[1] = mid;
-      }
-      isLon = !isLon;
+      const rango = esLongitud ? lon : lat;
+      const medio = (rango[0] + rango[1]) / 2;
+      if (idx & mask) rango[0] = medio;
+      else rango[1] = medio;
+      esLongitud = !esLongitud;
     }
   }
 
-  return {
-    lat: (lat[0] + lat[1]) / 2,
-    lng: (lon[0] + lon[1]) / 2,
-  };
+  return [[lat[0], lon[0]], [lat[1], lon[1]]];
 }

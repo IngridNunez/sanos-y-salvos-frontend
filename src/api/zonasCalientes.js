@@ -6,7 +6,7 @@ export async function obtenerZonasCalientes(tipoReporte = null, umbral = null) {
   if (umbral) params.append("umbral", umbral);
 
   const queryString = params.toString();
-  const url = queryString ? `${API_URL}/api/mascotas/zonas-calientes?${queryString}` : `${API_URL}/api/mascotas/zonas-calientes`;
+  const url = queryString ? `${API_URL}/api/v1/mascotas/zonas-calientes?${queryString}` : `${API_URL}/api/v1/mascotas/zonas-calientes`;
 
   const response = await fetch(url);
   if (!response.ok) {

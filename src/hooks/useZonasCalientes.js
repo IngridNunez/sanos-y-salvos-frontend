@@ -3,25 +3,22 @@ import { obtenerZonasCalientes } from "@/api/zonasCalientes";
 
 export function useZonasCalientes(tipoReporte = null, umbral = 1) {
   const [zonas, setZonas] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
 
   useEffect(() => {
-    setLoading(true);
-    setError(null);
+    let vigente = true;
 
     obtenerZonasCalientes(tipoReporte, umbral)
       .then((data) => {
-        setZonas(data);
+        if (vigente) setZonas(data);
       })
-      .catch((err) => {
-        setError(err.message);
-        setZonas([]);
-      })
-      .finally(() => {
-        setLoading(false);
+      .catch(() => {
+        if (vigente) setZonas([]);
       });
+
+    return () => {
+      vigente = false;
+    };
   }, [tipoReporte, umbral]);
 
-  return { zonas, loading, error };
+  return { zonas };
 }

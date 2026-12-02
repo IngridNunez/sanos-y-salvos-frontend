@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { MapContainer, TileLayer, Marker, Popup, Circle, CircleMarker, Tooltip } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Circle, Rectangle, Tooltip } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "@/lib/leafletSetup";
 import { createPetIcon, createUserLocationIcon, STATUS_COLORS } from "./petIcon";
 import { useZonasCalientes } from "@/hooks/useZonasCalientes";
-import { decodificarGeohash } from "@/lib/geohash";
+import { limitesGeohash } from "@/lib/geohash";
 
 // Centro por defecto: región de Valparaíso, donde vive todo el dataset de
 // ejemplo. Cuando haya reportes reales, conviene centrar según la comuna
@@ -32,22 +32,30 @@ export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
     return [lat, lng];
   }, [pets, userLocation]);
 
-  const getColorIntensidad = (tipoReporte, conteo) => {
-    const maxConteo = 50;
-    const normalizado = Math.min(conteo / maxConteo, 1);
-
-    if (tipoReporte === "EXTRAVIADO") {
-      const r = 255;
-      const g = Math.round(255 * (1 - normalizado));
-      const b = 0;
-      return `rgb(${r}, ${g}, ${b})`;
-    } else {
-      const r = 0;
-      const g = Math.round(100 + 155 * normalizado);
-      const b = 255;
-      return `rgb(${r}, ${g}, ${b})`;
-    }
-  };
+  const celdas = useMemo(() => {
+    const maximo = Math.max(1, ...zonas.map((z) => z.conteo));
+    return zonas.flatMap((zona) => {
+      let limites;
+      try {
+        limites = limitesGeohash(zona.geohash);
+      } catch {
+        return [];
+      }
+      const [[sur, oeste], [norte, este]] = limites;
+      const encontrado = zona.tipoReporte === "ENCONTRADO";
+      // la de encontradas se dibuja más chica para que se vean las dos cuando comparten celda
+      const dLat = encontrado ? (norte - sur) * 0.2 : 0;
+      const dLng = encontrado ? (este - oeste) * 0.2 : 0;
+      return [{
+        clave: `${zona.geohash}-${zona.tipoReporte}`,
+        bounds: [[sur + dLat, oeste + dLng], [norte - dLat, este - dLng]],
+        color: STATUS_COLORS[encontrado ? "encontrada" : "extraviada"],
+        opacidad: 0.2 + 0.5 * (zona.conteo / maximo),
+        etiqueta: encontrado ? "Encontradas" : "Extraviadas",
+        conteo: zona.conteo,
+      }];
+    });
+  }, [zonas]);
 
   return (
     <div className="rounded-3xl overflow-hidden shadow-sm relative isolate" style={{ height: 480 }}>
@@ -96,33 +104,19 @@ export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
           </>
         )}
 
-        {showZonasCalientes && zonas.map((zona, idx) => {
-          const { lat, lng } = decodificarGeohash(zona.geohash);
-          const color = getColorIntensidad(zona.tipoReporte, zona.conteo);
-          const radius = Math.sqrt(zona.conteo) * 300;
-
-          return (
-            <CircleMarker
-              key={`zona-${idx}`}
-              center={[lat, lng]}
-              radius={Math.min(radius, 50)}
-              pathOptions={{
-                color: color,
-                fillColor: color,
-                fillOpacity: 0.5,
-                weight: 1,
-              }}
-            >
-              <Tooltip>
-                <div className="text-xs font-semibold">
-                  {zona.tipoReporte === "EXTRAVIADO" ? "🔴 Extraviados" : "🟦 Encontrados"}
-                  <br />
-                  {zona.conteo} reportes activos
-                </div>
-              </Tooltip>
-            </CircleMarker>
-          );
-        })}
+        {showZonasCalientes && celdas.map((celda) => (
+          <Rectangle
+            key={celda.clave}
+            bounds={celda.bounds}
+            pathOptions={{ color: celda.color, fillColor: celda.color, fillOpacity: celda.opacidad, weight: 1 }}
+          >
+            <Tooltip sticky>
+              <div className="text-xs font-semibold">
+                {celda.etiqueta}: {celda.conteo} {celda.conteo === 1 ? "reporte activo" : "reportes activos"}
+              </div>
+            </Tooltip>
+          </Rectangle>
+        ))}
 
         {pets.map((pet) => (
           <div key={pet.id}>
