@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup, Circle, Rectangle, Tooltip } fr
 import "leaflet/dist/leaflet.css";
 import "@/lib/leafletSetup";
 import { createPetIcon, createUserLocationIcon, STATUS_COLORS } from "./petIcon";
-import { useZonasCalientes } from "@/hooks/useZonasCalientes";
+import { useZonasCalientes, INTERVALO_ZONAS_MS } from "@/hooks/useZonasCalientes";
 import { useAuth } from "@/context/AuthContext";
 import { limitesGeohash } from "@/lib/geohash";
 
@@ -24,7 +24,7 @@ export default function PetsMap({ pets, userLocation, radioBusquedaKm, mostrarZo
   const { version } = useAuth();
   const [showAlertRadius, setShowAlertRadius] = useState(true);
   const [showZonasCalientes, setShowZonasCalientes] = useState(true);
-  const { zonas } = useZonasCalientes(null, 1, mostrarZonasCalientes);
+  const { zonas } = useZonasCalientes(null, 1, mostrarZonasCalientes, mostrarZonasCalientes ? INTERVALO_ZONAS_MS : null);
 
   const center = useMemo(() => {
     if (userLocation) return [userLocation.lat, userLocation.lng];
