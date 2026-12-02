@@ -35,7 +35,7 @@ function fechaVisible(fecha) {
 }
 
 export default function AdminDashboard() {
-  const { user, cargandoSesion } = useAuth();
+  const { user, cargandoSesion, version } = useAuth();
   const [seccion, setSeccion] = useState("reportes");
 
   // Datos generales (Resumen y Mapa) — mismo origen público que usa Inicio,
@@ -192,7 +192,7 @@ export default function AdminDashboard() {
             ) : (
               <>
                 <h2 className="font-black text-xl text-[var(--color-text)] mb-4">Mapa de reportes</h2>
-                <PetsMap pets={mascotasConMapa} />
+                <PetsMap pets={mascotasConMapa} mostrarZonasCalientes={user.esAdministrador && version >= 3} />
               </>
             )
           )}

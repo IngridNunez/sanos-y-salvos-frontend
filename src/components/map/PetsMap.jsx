@@ -19,12 +19,12 @@ const DEFAULT_ZOOM = 11;
 // solo para reportes activos, una reunificación ya no genera alerta.
 const RADIO_ALERTA_METROS = 1500;
 
-export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
+export default function PetsMap({ pets, userLocation, radioBusquedaKm, mostrarZonasCalientes = false }) {
   const navigate = useNavigate();
   const { version } = useAuth();
   const [showAlertRadius, setShowAlertRadius] = useState(true);
   const [showZonasCalientes, setShowZonasCalientes] = useState(true);
-  const { zonas } = useZonasCalientes(null, 1, version >= 3);
+  const { zonas } = useZonasCalientes(null, 1, mostrarZonasCalientes);
 
   const center = useMemo(() => {
     if (userLocation) return [userLocation.lat, userLocation.lng];
@@ -68,9 +68,9 @@ export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
             checked={showAlertRadius}
             onChange={(e) => setShowAlertRadius(e.target.checked)}
           />
-          Zona de alerta (3 km)
+          Zona de alerta (1,5 km)
         </label>
-        {version >= 3 && (<label className="text-xs font-semibold text-[var(--color-text)] flex items-center gap-2 cursor-pointer">
+        {mostrarZonasCalientes && (<label className="text-xs font-semibold text-[var(--color-text)] flex items-center gap-2 cursor-pointer">
           <input
             type="checkbox"
             checked={showZonasCalientes}
@@ -106,7 +106,7 @@ export default function PetsMap({ pets, userLocation, radioBusquedaKm }) {
           </>
         )}
 
-        {version >= 3 && showZonasCalientes && celdas.map((celda) => (
+        {mostrarZonasCalientes && showZonasCalientes && celdas.map((celda) => (
           <Rectangle
             key={celda.clave}
             bounds={celda.bounds}
