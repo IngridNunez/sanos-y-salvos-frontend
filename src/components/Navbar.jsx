@@ -15,7 +15,7 @@ const navLinks = [
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logout, version } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cuentaAbierta, setCuentaAbierta] = useState(false);
   const cuentaRef = useRef(null);
@@ -118,14 +118,14 @@ export default function Navbar() {
                       >
                         👤 Mi perfil
                       </Link>
-                      <Link
+                      {version >= 3 && (<Link
                         to="/chat"
                         onClick={() => setCuentaAbierta(false)}
                         className="block px-4 py-2 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-bg)] hover:text-[var(--color-primary)]"
                       >
                         💬 Mis mensajes
-                      </Link>
-                      {user.esAdministrador && (
+                      </Link>)}
+                      {user.esAdministrador && version >= 2 && (
                         <Link
                           to="/admin"
                           onClick={() => setCuentaAbierta(false)}
@@ -197,14 +197,14 @@ export default function Navbar() {
                 >
                   👤 Mi perfil
                 </Link>
-                <Link
+                {version >= 3 && (<Link
                   to="/chat"
                   className="block text-center px-4 py-2.5 text-[var(--color-text)] text-sm font-semibold rounded-2xl hover:bg-[var(--color-bg)]"
                   onClick={() => setMobileOpen(false)}
                 >
                   💬 Mis mensajes
-                </Link>
-                {user.esAdministrador && (
+                </Link>)}
+                {user.esAdministrador && version >= 2 && (
                   <Link
                     to="/admin"
                     className="block px-3 py-2.5 text-sm font-bold rounded-xl text-[var(--color-primary)] hover:bg-[var(--color-bg)]"

@@ -4,6 +4,7 @@ import { COMUNAS } from "@/data/pets";
 import { obtenerMascotas } from "@/api/mascotas";
 import { reporteVigente } from "@/lib/reporteVigente";
 import { obtenerAlertasPorZona } from "@/api/alertas";
+import { useAuth } from "@/context/AuthContext";
 import { solicitarUbicacionActual } from "@/lib/geolocation";
 import PetCard from "@/components/PetCard";
 import StatusBadge from "@/components/StatusBadge";
@@ -39,6 +40,7 @@ export default function Listing() {
     setPage(1);
   }
 
+  const { version } = useAuth();
   const [pets, setPets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -196,7 +198,7 @@ export default function Listing() {
             )}
           </div>
           <div className="flex gap-2">
-            {idsMascotasCercanas ? (
+            {version >= 2 && (idsMascotasCercanas ? (
               <button
                 onClick={limpiarCercania}
                 className="px-4 py-2 rounded-2xl border-2 border-[var(--color-primary)] text-[var(--color-primary)] font-semibold text-sm hover:bg-[var(--color-bg)] transition-colors"
@@ -211,7 +213,7 @@ export default function Listing() {
               >
                 {buscandoCercania ? "Obteniendo ubicación…" : "📍 Ver cerca de mí"}
               </button>
-            )}
+            ))}
             <button
               onClick={() => setViewMode("grid")}
               className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg transition-colors ${viewMode === "grid" ? "bg-[var(--color-primary)] text-white" : "bg-white text-[var(--color-muted)] hover:bg-[var(--color-bg)]"}`}

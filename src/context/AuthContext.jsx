@@ -10,15 +10,21 @@ const API_URL = import.meta.env.VITE_API_URL ?? ""; /* vacío en producción: /a
  * usuario (nombre/correo) para mostrar en la UI. */
 const AuthContext = createContext({
   user: null,
+  version: 1,
   cargandoSesion: true,
   loginWithTokens: () => {},
   logout: () => {},
 });
 
+/* versión de la experiencia del usuario: grupos v1, v2 y v3 de Cognito; gana la más alta y sin grupo cuenta como 1 */
+function versionDesdeGrupos(grupos) {
+  return grupos.reduce((max, g) => (/^v[1-9]$/.test(g) ? Math.max(max, Number(g.slice(1))) : max), 1);
+}
+
 function usuarioDesdeIdToken(idToken) {
   const claims = decodeIdToken(idToken);
   const grupos = claims["cognito:groups"] ?? [];
-  return { name: claims.name || claims.email, email: claims.email, esAdministrador: grupos.includes("Administradores") };
+  return { name: claims.name || claims.email, email: claims.email, esAdministrador: grupos.includes("Administradores"), version: versionDesdeGrupos(grupos) };
 }
 
 export function AuthProvider({ children }) {
@@ -29,7 +35,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     fetch(`${API_URL}/api/v1/auth/me`, { credentials: "include" })
       .then((response) => (response.ok ? response.json() : null))
-      .then((data) => setUser(data ? { name: data.nombre, email: data.email, esAdministrador: data.esAdministrador } : null))
+      .then((data) => setUser(data ? { name: data.nombre, email: data.email, esAdministrador: data.esAdministrador, version: data.version ?? 1 } : null))
       .catch(() => setUser(null))
       .finally(() => setCargandoSesion(false));
   }, []);
@@ -64,7 +70,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, cargandoSesion, loginWithTokens, logout }}>
+    <AuthContext.Provider value={{ user, version: user?.version ?? 1, cargandoSesion, loginWithTokens, logout }}>
       {children}
     </AuthContext.Provider>
   );
