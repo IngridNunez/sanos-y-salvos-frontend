@@ -151,9 +151,11 @@ export async function analizarFotoMascota(file) {
   const body = new FormData();
   body.append("file", foto, "mascota.jpg");
 
+  /* el bff rechaza con 403 todo POST sin este header (anti-CSRF). Sin Content-Type: el navegador lo arma con el boundary del FormData */
   const response = await fetch(`${API_URL}/api/v1/ia/analizar`, {
     method: "POST",
     credentials: "include",
+    headers: { "X-Requested-With": "web" },
     body,
   });
 
